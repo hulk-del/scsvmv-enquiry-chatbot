@@ -1,0 +1,42 @@
+databases:
+  - name: scsvmv-enquiry-db
+    plan: free
+    databaseName: scsvmv
+    user: scsvmv
+services:
+  - type: web
+    name: scsvmv-enquiry-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scsvmv-enquiry-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: ENABLE_SENTENCE_TRANSFORMERS
+        value: "false"
+  - type: web
+    name: scsvmv-enquiry-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
